@@ -1,0 +1,8 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "rta-management-frontend"
+pages_build_output_dir = "dist"
+
+[vars]
+# Define your frontend environment variables for Cloudflare if needed
+# Remember to configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY 
+# inside your Cloudflare Pages Dashboard under Settings -> Environment Variables.

@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 1. Primitive Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 2. Validation Blueprints
+    function isValidVehicle(data) {
+      return data.plate is string && data.plate.size() > 0 && data.plate.size() <= 20
+          && data.model is string && data.model.size() > 0 && data.model.size() <= 100
+          && data.year is number && data.year >= 1900 && data.year <= 2100
+          && data.km is number && data.km >= 0
+          && data.status in ['Ativo', 'Em Manutenção', 'Aguardando Peças', 'Preventiva', 'Corretiva', 'Indisponível'];
+    }
+
+    function isValidMechanic(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+          && data.employeeId is string && data.employeeId.size() > 0
+          && data.status in ['Em Serviço', 'Disponível', 'Folga']
+          && (data.get('hourlyTarget', 8) is number);
+    }
+
+    function isValidServiceOrder(data) {
+      return data.vehicle is string && data.vehicle.size() > 0
+          && data.technician is string && data.technician.size() > 0
+          && data.status in ['Aguardando', 'Em Serviço', 'Aguardando Peças', 'Finalizados', 'Ocorrências']
+          && data.type in ['Preventiva', 'Corretiva', 'Tav', 'Terceiro', 'Ocorrência'];
+    }
+
+    function isValidNotification(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200
+          && data.message is string && data.message.size() > 0 && data.message.size() <= 1000
+          && data.type in ['info', 'warning', 'error', 'success']
+          && (data.get('link', '') is string);
+    }
+
+    function isValidServiceType(data) {
+      return data.description is string && data.description.size() > 0
+          && data.category is string && data.category.size() > 0
+          && data.estimatedHours is number && data.estimatedHours >= 0
+          && data.price is number && data.price >= 0;
+    }
+
+    function isValidSystemUser(data) {
+      return data.name is string && data.name.size() > 0
+          && data.email is string && data.email.size() > 0
+          && data.role in ['Admin', 'Manager', 'Viewer']
+          && data.status in ['Ativo', 'Inativo'];
+    }
+
+    // 3. Collection Rules
+    match /vehicles/{vehicleId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(vehicleId) && isValidVehicle(incoming());
+      allow update: if isSignedIn() && isValidVehicle(incoming());
+      allow delete: if isSignedIn();
+    }
+
+    match /mechanics/{mechanicId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(mechanicId) && isValidMechanic(incoming());
+      allow update: if isSignedIn() && isValidMechanic(incoming());
+      allow delete: if isSignedIn();
+    }
+
+    match /serviceOrders/{orderId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(orderId) && isValidServiceOrder(incoming());
+      allow update: if isSignedIn() && isValidServiceOrder(incoming());
+      allow delete: if isSignedIn();
+    }
+
+    match /serviceTypes/{serviceId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(serviceId) && isValidServiceType(incoming());
+      allow update: if isSignedIn() && isValidServiceType(incoming());
+      allow delete: if isSignedIn();
+    }
+
+    match /systemUsers/{userId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidId(userId) && isValidSystemUser(incoming());
+      allow update: if isSignedIn() && isValidSystemUser(incoming());
+      allow delete: if isSignedIn();
+    }
+
+    match /notifications/{notificationId} {
+      allow read, delete: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() 
+                    && incoming().userId == request.auth.uid
+                    && incoming().read == false
+                    && incoming().timestamp == request.time
+                    && isValidNotification(incoming());
+      allow update: if isSignedIn() 
+                    && existing().userId == request.auth.uid
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+                    && incoming().read is bool;
+    }
+  }
+}

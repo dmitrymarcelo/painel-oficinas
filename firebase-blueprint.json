@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Represents a vehicle in the fleet",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "plate": { "type": "string" },
+        "prefix": { "type": "string" },
+        "brand": { "type": "string" },
+        "model": { "type": "string" },
+        "year": { "type": "number" },
+        "km": { "type": "number" },
+        "fuelType": { "type": "string", "enum": ["Diesel", "Gasolina", "Flex", "Elétrico", "GNV"] },
+        "category": { "type": "string" },
+        "costCenter": { "type": "string" },
+        "status": { "type": "string", "enum": ["Ativo", "Em Manutenção", "Aguardando Peças"] },
+        "lastService": { "type": "string" },
+        "nextService": { "type": "string" }
+      },
+      "required": ["plate", "model", "year", "km", "status"]
+    },
+    "Mechanic": {
+      "title": "Mechanic",
+      "description": "Represents a mechanic in the team",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "status": { "type": "string", "enum": ["Em Serviço", "Disponível", "Folga"] },
+        "specialties": { "type": "array", "items": { "type": "string" } },
+        "seniority": { "type": "string", "enum": ["Júnior", "Pleno", "Sênior", "Master"] },
+        "shift": { "type": "string", "enum": ["Matutino", "Vespertino", "Noturno", "Comercial"] },
+        "hourlyTarget": { "type": "number" },
+        "productivity": { "type": "number" },
+        "currentOS": { "type": "string" },
+        "currentTask": { "type": "string" },
+        "avatar": { "type": "string" },
+        "phone": { "type": "string" },
+        "joinedAt": { "type": "string" }
+      },
+      "required": ["name", "employeeId", "status", "seniority"]
+    },
+    "ServiceOrder": {
+      "title": "Service Order",
+      "description": "Represents a maintenance service order",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "vehicle": { "type": "string" },
+        "vehicleModel": { "type": "string" },
+        "costCenter": { "type": "string" },
+        "technician": { "type": "string" },
+        "type": { "type": "string", "enum": ["Preventiva", "Corretiva", "Tav", "Terceiro", "Ocorrência"] },
+        "priority": { "type": "string" },
+        "workshop": { "type": "string" },
+        "status": { "type": "string", "enum": ["Aguardando", "Em Serviço", "Aguardando Peças", "Finalizados", "Ocorrências"] },
+        "lastStatusChange": { "type": "number" },
+        "description": { "type": "string" },
+        "partsRequested": { "type": "string" },
+        "estimatedHours": { "type": "string" },
+        "realizedHours": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "durations": {
+          "type": "object",
+          "properties": {
+            "Aguardando": { "type": "number" },
+            "Em Serviço": { "type": "number" },
+            "Aguardando Peças": { "type": "number" },
+            "Finalizados": { "type": "number" },
+            "Ocorrências": { "type": "number" }
+          }
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "description": { "type": "string" },
+              "category": { "type": "string" },
+              "hours": { "type": "number" },
+              "mechanicId": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["vehicle", "technician", "type", "status", "description"]
+    }
+  },
+  "firestore": {
+    "/vehicles/{vehicleId}": {
+      "schema": "Vehicle",
+      "description": "Fleet vehicles"
+    },
+    "/mechanics/{mechanicId}": {
+      "schema": "Mechanic",
+      "description": "Maintenance team"
+    },
+    "/serviceOrders/{orderId}": {
+      "schema": "ServiceOrder",
+      "description": "Maintenance service orders"
+    }
+  }
+}
